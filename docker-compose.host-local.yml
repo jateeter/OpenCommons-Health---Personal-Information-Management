@@ -40,7 +40,7 @@ services:
     restart: unless-stopped
 
   bootstrap:
-    image: node:26.13-alpine
+    image: node:26.15-alpine
     command: ["node", "/bootstrap/provision-css.mjs"]
     network_mode: "service:css"
     environment:
