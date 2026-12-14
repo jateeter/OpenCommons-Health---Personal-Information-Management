@@ -12,7 +12,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.css
-    image: opencommons-health-css:7.3.0-local
+    image: opencommons-health-css:7.3.1-local
     command:
       - "-c"
       - "@css:config/file.json"
