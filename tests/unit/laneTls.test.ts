@@ -11,7 +11,9 @@ import {
   epicTls12Hosts,
   installOutboundLaneTls,
   isInternalHost,
+  laneOptions,
   outboundKind,
+  PROFILE_SIGALGS,
   profileOptions,
   laneSettings,
   refusePlaintextInternal,
@@ -196,5 +198,62 @@ describe('the wire', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+// The signature list (RealityEngine_CI#1059). The server side's getSharedSigalgs()
+// is what the client offered that the server accepts; a wide OpenSSL default on
+// the other side leaves exactly the side under test's list.
+describe('the signature list', () => {
+  const legacy: Record<string, string> = {
+    'ECDSA+SHA256': 'ecdsa_secp256r1_sha256', 'ECDSA+SHA384': 'ecdsa_secp384r1_sha384',
+    'ECDSA+SHA512': 'ecdsa_secp521r1_sha512', 'RSA-PSS+SHA256': 'rsa_pss_rsae_sha256',
+    'RSA-PSS+SHA384': 'rsa_pss_rsae_sha384', 'RSA-PSS+SHA512': 'rsa_pss_rsae_sha512',
+    'RSA+SHA256': 'rsa_pkcs1_sha256', 'RSA+SHA384': 'rsa_pkcs1_sha384', 'RSA+SHA512': 'rsa_pkcs1_sha512',
+    Ed25519: 'ed25519', 'Ed25519+UNDEF': 'ed25519', // how Node names it in getSharedSigalgs()
+  };
+  const names = (list: string[]): string[] => list.map((n) => legacy[n] ?? n).sort();
+  const profile = names(PROFILE_SIGALGS.split(':'));
+
+  async function sharedAtServer(serverOptions: https.ServerOptions, connect: (port: number) => Promise<unknown>): Promise<string[]> {
+    let shared: string[] = [];
+    const server = https.createServer(serverOptions, (_req, res) => res.end('ok'));
+    server.on('secureConnection', (s: tls.TLSSocket) => { shared = s.getSharedSigalgs(); });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      await connect((server.address() as AddressInfo).port);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+    return names(shared);
+  }
+
+  it('the listener accepts the profile list alone', async () => {
+    const ca = readFileSync(lane.ca);
+    const shared = await sharedAtServer(serverOptions(lane), (port) => new Promise<void>((resolve, reject) => {
+      const s = tls.connect({ host: '127.0.0.1', port, servername: 'localhost', ca }, () => { s.end(); resolve(); });
+      s.on('error', reject);
+    }));
+    expect(shared).toEqual(profile);
+  });
+
+  it('an internal call offers the profile list alone', async () => {
+    const wide: https.ServerOptions = {
+      cert: readFileSync(peerCert), key: readFileSync(peerKey), ca: readFileSync(lane.ca),
+      requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.3',
+    };
+    installOutboundLaneTls(lane);
+    const shared = await sharedAtServer(wide, async (port) => {
+      const r = await fetch(`https://localhost:${port}/`, { dispatcher: getGlobalDispatcher() } as RequestInit);
+      await r.text();
+    });
+    expect(shared).toEqual(profile);
+  });
+
+  it('every option set carries it: lane, external and Epic', () => {
+    expect(profileOptions().sigalgs).toBe(PROFILE_SIGALGS);
+    expect(epicOptions().sigalgs).toBe(PROFILE_SIGALGS);
+    expect(laneOptions(lane).sigalgs).toBe(PROFILE_SIGALGS);
   });
 });

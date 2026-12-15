@@ -34,6 +34,14 @@ import tls from 'node:tls';
 import { Agent as UndiciAgent, buildConnector, setGlobalDispatcher } from 'undici';
 
 export const PROFILE_SUITES = 'TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256';
+/**
+ * The TLS signature schemes every context offers and accepts, in order: the
+ * localAssetStorageStack lifecycle library's transport-profile/signature-algorithms
+ * entry (owner, 2026-12-14: no endpoint offers its TLS library's default). Node's
+ * `sigalgs` sets the handshake list and a server's CertificateRequest list alike.
+ * RealityEngine_CI scripts/check-transport-signatures.py holds it to the entry.
+ */
+export const PROFILE_SIGALGS = 'ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512';
 export const GROUPS_PQ = 'X25519MLKEM768:X25519:secp384r1';
 export const GROUPS_FALLBACK = 'X25519:secp384r1';
 /** TLS 1.2 for Epic's deficiency: forward secrecy and AEAD only. */
@@ -94,6 +102,7 @@ export function profileOptions(): tls.SecureContextOptions {
     maxVersion: 'TLSv1.3',
     ciphers: PROFILE_SUITES,
     ecdhCurve: profileGroups(),
+    sigalgs: PROFILE_SIGALGS,
   };
 }
 
@@ -122,6 +131,7 @@ export function epicOptions(): tls.SecureContextOptions {
     maxVersion: 'TLSv1.3',
     ciphers: `${PROFILE_SUITES}:${EPIC_TLS12_SUITES}`,
     ecdhCurve: profileGroups(),
+    sigalgs: PROFILE_SIGALGS,
   };
 }
 
