@@ -17,7 +17,7 @@ With `RE_TLS_CERT`, `RE_TLS_KEY`, `RE_TLS_CA` (and optionally `RE_TLS_CRL`) set,
 - Calls to external peers (Epic) use the system store and are held to TLS 1.3.
 - On the lane, a plaintext URL to an internal peer is refused when the configuration loads.
 
-PIM's CSS serves TLS 1.3 itself (`config/css-https.json` plus the `docker-compose.tls.yml` / `docker-compose.host-local.tls.yml` overlays). CSS cannot verify client certificates, so PIM → CSS is TLS without mTLS. That is an owner-accepted deficiency (2026-11-09), recorded in RealityEngine_CI `config/transport-inventory.json`.
+PIM's CSS serves TLS 1.3 itself (`config/css-https.json` plus the `docker-compose.tls.yml` / `docker-compose.host-local.tls.yml` overlays). CSS cannot verify client certificates, so PIM → CSS is TLS without mTLS. That is an owner-accepted deficiency (2026-11-09), recorded in RealityEngine_CI `config/transport-inventory.json`. CSS has no setting for the TLS signature list, so the CSS and the bootstrap read the lifecycle library list from `config/openssl-profile.cnf` through `OPENSSL_CONF` (RealityEngine_CI#1062); RealityEngine_CI `scripts/check-transport-signatures.py` holds that file to the library entry.
 
 ```bash
 eval "$(scripts/lane-tls-certs.sh)"   # issue pim + pim-css from the suite PKI, link under runtime/tls

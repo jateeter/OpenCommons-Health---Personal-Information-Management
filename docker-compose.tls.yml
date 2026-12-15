@@ -29,8 +29,12 @@ services:
     environment:
       NODE_OPTIONS: "--tls-min-v1.3 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256"
       NODE_EXTRA_CA_CERTS: /pki/ca.crt
+      # The library's signature list, which CSS has no setting for
+      # (config/openssl-profile.cnf; RealityEngine_CI#1062).
+      OPENSSL_CONF: /config/openssl-profile.cnf
     volumes:
       - ./config/css-https.json:/config/css-https.json:ro
+      - ./config/openssl-profile.cnf:/config/openssl-profile.cnf:ro
       - ${PIM_TLS_DIR:?eval scripts/lane-tls-certs.sh first}/css:/pki/self:ro
       - ${PIM_TLS_DIR:?eval scripts/lane-tls-certs.sh first}/ca.crt:/pki/ca.crt:ro
     healthcheck:
@@ -41,8 +45,10 @@ services:
       CSS_BASE_URL: "https://css.localhost:${CSS_PORT:-13000}/"
       NODE_EXTRA_CA_CERTS: /pki/ca.crt
       NODE_OPTIONS: "--tls-min-v1.3"
+      OPENSSL_CONF: /config/openssl-profile.cnf
     volumes:
       - ${PIM_TLS_DIR:?eval scripts/lane-tls-certs.sh first}/ca.crt:/pki/ca.crt:ro
+      - ./config/openssl-profile.cnf:/config/openssl-profile.cnf:ro
 
   pim:
     environment:
